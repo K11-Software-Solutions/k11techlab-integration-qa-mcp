@@ -38,7 +38,9 @@ def create_server() -> FastMCP:
             "and database checks (shared with k11 API Functional QA) with message steps: listen to a topic BEFORE the "
             "action, publish, expect_message / expect_no_message with JSON-path matching, a time limit and optional "
             "AsyncAPI schema checks, run_job (a command without a shell, or an HTTP job with polling) and wait_until "
-            "(poll a SELECT or GET until it holds). Start with integration_config. Publishing and jobs are refused where "
+            "(poll a SELECT or GET until it holds). Start with integration_config. Before proposing flows from a story "
+            "or from reading the code, call review_flow_plan: if it has questions, ask the user and wait instead of "
+            "guessing time limits, dead-letter behaviour or what a duplicate should do. Publishing and jobs are refused where "
             "writes are not allowed and on protected topics; never point flows at production brokers."
         ),
     )
@@ -70,6 +72,36 @@ def create_server() -> FastMCP:
                 "environments": envs, "default_environment": api_cfg.default_environment,
                 "databases": list(api_cfg.databases), "fixtures": list(api_cfg.fixtures),
                 "flows": [p.relative_to(root).as_posix() for p in flow_files(root)]}
+
+    @mcp.tool(title="Review a flow plan")
+    def review_flow_plan(story: str, context: Optional[str] = None, asyncapi: Optional[str] = None) -> dict:
+        """Call this BEFORE proposing or writing flows. Finds what a careful tester would ask first about a user story
+        or a description of an integration path: missing acceptance criteria, outcomes that can't be checked, no user
+        role, untestable words, limits without numbers, no failure path, missing preconditions; and for integration
+        flows: a consumer effect with no time limit ("eventually", "soon", or nothing), a bad or failing message with
+        no retry or dead-letter behaviour, publishing or redelivery with no answer for a duplicate message, several
+        events for the same key with no ordering rule, a batch job with no trigger or expected row counts, and (with an
+        AsyncAPI contract) topics, events or fields the contract doesn't have. Returns questions for a person to
+        answer, each with why it matters and the words that raised it. If ready is false, ask the user these
+        questions and wait; do not guess the answers.
+
+        context: related docs, glossary or notes; terms the story uses but this never explains become questions.
+        asyncapi: AsyncAPI file to check against (default: the asyncapi: contract in integration.yaml, if any)."""
+        import yaml
+        from k11_contract_qa.spec import inside
+
+        from . import clarify
+
+        root = project_root()
+        path = asyncapi or config.load(root).asyncapi
+        contract = yaml.safe_load(inside(root, path).read_text("utf8")) if path else None
+        out = clarify.review_flow_plan(story, context, contract)
+        out["next"] = ("No open questions. Continue: propose the flows and ask before writing files." if out["ready"] else
+                       "Ask the user these questions and wait for answers. Add the answers to the story (as acceptance "
+                       "criteria or Given/When/Then), then call review_flow_plan again. If the user says to go ahead "
+                       "anyway, put each open question in the flow as a '# OPEN QUESTION:' comment next to the step it "
+                       "affects, and list them in the report.")
+        return out
 
     @mcp.tool(title="Run integration tests")
     def run_integration_tests(environment: Optional[str] = None, paths: Optional[list[str]] = None,

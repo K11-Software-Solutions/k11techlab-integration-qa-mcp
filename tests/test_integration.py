@@ -152,8 +152,13 @@ def test_mcp_tools(project, make_shop):
             info = await c.initialize()
             assert info.serverInfo.version == __version__
             names = {t.name for t in (await c.list_tools()).tools}
-            assert names == {"integration_config", "run_integration_tests", "validate_flow", "watch_topic", "get_report",
-                             "init_integration_config"}
+            assert names == {"integration_config", "review_flow_plan", "run_integration_tests", "validate_flow",
+                             "watch_topic", "get_report", "init_integration_config"}
+            story = "As a customer, I want my order to reserve stock.\n- OrderShipped is eventually published"
+            rev = json.loads((await c.call_tool("review_flow_plan", {"story": story})).content[0].text)
+            assert not rev["ready"] and "Ask the user" in rev["next"]
+            got = {q["kind"] for q in rev["questions"]}
+            assert {"time-limit", "duplicate", "contract-mismatch"} <= got      # the configured asyncapi.yaml is used
             cfg = json.loads((await c.call_tool("integration_config", {})).content[0].text)
             assert cfg["brokers"] == {"main": {"type": "memory"}} and "sku_totals" in cfg["jobs"]
             assert cfg["environments"]["prod"]["publish_and_jobs"].startswith("refused")
