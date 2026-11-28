@@ -99,6 +99,7 @@ protected_topics: ["prod.*", "*.prod.*", "*production*"]
 
 ## Safety
 
+- **Ask before you build.** Before any flow is proposed, `review_flow_plan` lists what a careful tester would ask: a consumer effect with no time limit ("eventually", "soon"), a bad message with no retry or dead-letter behaviour, publishing with no answer for a duplicate message, several events for the same key with no ordering rule, a batch job with no trigger or row counts, and topics, events or fields the AsyncAPI contract doesn't have. It is deterministic (no LLM), shares its story rules and `tests/fixtures/review_cases.json` with k11 Playwright QA, Selenium QA and API Functional QA, and the agent stops and asks instead of guessing. Open questions it is told to skip stay in the flow as `# OPEN QUESTION:` comments.
 - **Publishing and jobs change data**, so they follow API Functional QA's write rules: local hosts, test-named environments or `allow_writes: true`; production-like names are refused.
 - **Protected topics** (production-named by default) are never published to, on any environment.
 - **Jobs run without a shell** (the command is a list), inside the project, with a time limit.
@@ -111,6 +112,7 @@ protected_topics: ["prod.*", "*.prod.*", "*production*"]
 | Tool | What it does |
 |---|---|
 | `integration_config` | Brokers, jobs, AsyncAPI contract, protected topics, environments (and whether publishing and jobs may run there), flows |
+| `review_flow_plan` | Questions to answer before writing flows (time limits, dead-letter queue, duplicates, ordering, jobs), checked against the AsyncAPI contract; `ready: false` means ask, don't guess |
 | `run_integration_tests` | Runs flows (all, by path or by tag); writes `.qa-mcp/integration-report/` (Markdown, JSON, JUnit) |
 | `validate_flow` | Checks a flow file's structure without running it |
 | `watch_topic` | Listens to a topic for a few seconds and shows the messages, to learn their shape |
