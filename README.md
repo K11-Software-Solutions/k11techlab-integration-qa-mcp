@@ -80,7 +80,7 @@ Everything from [k11 API Functional QA](https://github.com/K11-Software-Solution
 
 > All K11 QA tools keep their settings, baselines and reports in `.qa-mcp/`. [What each file is for, and what to commit](https://github.com/K11-Software-Solutions/k11techlab-release-gate-mcp/blob/main/docs/qa-mcp-folder.md).
 >
-> 📖 The free K11 QA manual, *Release Readiness Agent: Shipping with Evidence*, covers this in [Chapter 11: Integration and messaging](https://k11-software-solutions.github.io/k11techlab-qa-manual/part2/11-integration/).
+> 📖 The free K11 QA manual, *Release Readiness Agent: Shipping with Evidence*, covers this in [Chapter 11: Integration and messaging](https://k11-software-solutions.github.io/k11techlab-release-readiness-book/part2/11-integration/).
 
 `.qa-mcp/integration.yaml` (environments, auth, databases and fixtures come from `.qa-mcp/api-test.yaml`, shared with API Functional QA):
 
